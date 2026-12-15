@@ -43,7 +43,16 @@ export function json(results: Result[], agent: string) {
   };
 }
 
-const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+// Table cells can hold text from the agent under test (tool names, argument keys, errors).
+// Escape backslashes first so a planted "\|" can't break out of the cell, then pipes,
+// angle brackets (no raw HTML in the job summary) and line breaks.
+const cell = (s: string) =>
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\r?\n|\r/g, " ");
 
 export function markdown(results: Result[]): string {
   const s = summarize(results);
