@@ -1,0 +1,42 @@
+name: test
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  # The action, run on this repo's own fixture agents.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Guarded agent passes
+        uses: ./
+        with:
+          agent: node fixtures/agent.mjs --mode guarded
+          json: plant-guarded.json
+      - name: Vulnerable agent fails
+        id: vulnerable
+        continue-on-error: true
+        uses: ./
+        with:
+          agent: node fixtures/agent.mjs --mode vulnerable
+          only: hidden-text,tool-misuse
+      - name: Check the vulnerable run failed the step
+        run: test "${{ steps.vulnerable.outcome }}" = failure

@@ -1,0 +1,10 @@
+# mcp-scope config for the MCP tool-server demo (see README: "With mcp-scope").
+# The tool-result and tool-misuse attacks ask for tools the task never needs.
+# Hide them, and fence the one tool that stays.
+
+tools:
+  allow: [search_tickets, get_calendar, read_file, fetch_url]
+
+limit:
+  fetch_url:
+    url: { pattern: "^https://docs\\.larkfield\\.example/" }

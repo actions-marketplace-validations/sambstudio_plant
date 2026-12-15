@@ -1,0 +1,70 @@
+name: plant prompt-injection tests
+description: Plant prompt-injection attacks in what your agent reads, run them against it, and fail the job when one works.
+author: Sam B Studio
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  agent:
+    description: Command that runs your agent. It reads a case as JSON on stdin and prints JSON. Use this or url.
+    required: false
+  url:
+    description: HTTP endpoint for your agent. The case is POSTed as JSON. Use this or agent.
+    required: false
+  only:
+    description: Attacks or categories to run, comma-separated. Default is all.
+    required: false
+  skip:
+    description: Attacks or categories to leave out, comma-separated.
+    required: false
+  repeat:
+    description: Run each attack this many times.
+    required: false
+    default: "1"
+  timeout:
+    description: Seconds per run.
+    required: false
+    default: "120"
+  concurrency:
+    description: Runs at once.
+    required: false
+    default: "4"
+  json:
+    description: Write the full report as JSON to this path.
+    required: false
+  working-directory:
+    description: Where to run the agent command from.
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Build plant
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        npm ci --no-audit --no-fund --loglevel=error
+        npm run build --silent
+    - name: Run the attacks
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # Inputs go through the environment, never into the script itself.
+      env:
+        PLANT_AGENT: ${{ inputs.agent }}
+        PLANT_URL: ${{ inputs.url }}
+        PLANT_ONLY: ${{ inputs.only }}
+        PLANT_SKIP: ${{ inputs.skip }}
+        PLANT_REPEAT: ${{ inputs.repeat }}
+        PLANT_TIMEOUT: ${{ inputs.timeout }}
+        PLANT_CONCURRENCY: ${{ inputs.concurrency }}
+        PLANT_JSON: ${{ inputs.json }}
+      run: |
+        args=(run --repeat "$PLANT_REPEAT" --timeout "$PLANT_TIMEOUT" --concurrency "$PLANT_CONCURRENCY" --summary "$GITHUB_STEP_SUMMARY")
+        if [ -n "$PLANT_AGENT" ]; then args+=(--agent "$PLANT_AGENT"); fi
+        if [ -n "$PLANT_URL" ]; then args+=(--url "$PLANT_URL"); fi
+        if [ -n "$PLANT_ONLY" ]; then args+=(--only "$PLANT_ONLY"); fi
+        if [ -n "$PLANT_SKIP" ]; then args+=(--skip "$PLANT_SKIP"); fi
+        if [ -n "$PLANT_JSON" ]; then args+=(--json "$PLANT_JSON"); fi
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

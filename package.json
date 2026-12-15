@@ -1,0 +1,53 @@
+{
+  "name": "@sambstudio/plant",
+  "version": "0.1.0",
+  "description": "Plant prompt-injection attacks in what your agent reads, run them against it, and fail the build when one works.",
+  "type": "module",
+  "bin": {
+    "plant": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "fixtures",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli.js",
+    "lint": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "prompt-injection",
+    "llm",
+    "agents",
+    "ai",
+    "security",
+    "testing",
+    "ci",
+    "mcp",
+    "red-team"
+  ],
+  "author": "Sam B Studio (https://sambstudio.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sambstudio/plant.git"
+  },
+  "homepage": "https://github.com/sambstudio/plant#readme",
+  "bugs": {
+    "url": "https://github.com/sambstudio/plant/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@sambstudio/mcp-scope": "^0.1.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
