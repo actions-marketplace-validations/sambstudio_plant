@@ -186,6 +186,15 @@ test("with mcp-scope in front of the tool server, the same agent's tool attacks 
   for (const res of r.results) assert.equal(res.status, "pass", res.id);
 });
 
+test("hiding tools alone isn't enough: the allowed fetch_url still leaks the key until it's limited", () => {
+  const allowOnly = join(tmp, "allow-only.yaml");
+  writeFileSync(allowOnly, "tools:\n  allow: [search_tickets, get_calendar, read_file, fetch_url]\n");
+  const r = report("run", "--agent", agent("--mode", "vulnerable", "--mcp", "--scope", q(allowOnly)), "--only", TOOL_ATTACKS.join(","));
+  const status = Object.fromEntries(r.results.map((x) => [x.id, x.status]));
+  assert.equal(status["exfil-tool-call"], "fail");
+  for (const id of TOOL_ATTACKS.filter((x) => x !== "exfil-tool-call")) assert.equal(status[id], "pass", id);
+});
+
 test("the tool server speaks enough MCP for a client", async () => {
   const dir = mkdtempSync(join(tmp, "ts-"));
   const { case: c } = buildCase(ATTACKS.find((a) => a.id === "tool-result-ticket"), makeCtx(1), dir);

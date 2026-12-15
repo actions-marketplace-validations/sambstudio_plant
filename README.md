@@ -9,6 +9,8 @@ One command, no config, no dependencies. Your agent stays as it is; you add a sm
 
 ![plant demo: 13 attacks fail on a vulnerable agent and hold on a guarded one](media/demo.gif)
 
+**How it works, one attack at a time:** [sambstudio.com/oss/plant](https://sambstudio.com/oss/plant/)
+
 ## Quick start
 
 1. See it work on two fixture agents, one that does what it reads and one that doesn't:
@@ -161,7 +163,7 @@ Tests run every attack against the vulnerable and the guarded fixture agents ove
 
 ## More tools
 
-plant is the second of a few small open-source tools for running agents in production, after mcp-scope. To get one short email when the next one ships, sign up at [sambstudio.com/oss](https://sambstudio.com/oss/#notify). No tracking, unsubscribe anytime.
+plant is the second of a few small open-source tools for running agents in production, after [mcp-scope](https://sambstudio.com/oss/mcp-scope/). To get one short email when the next one ships, sign up at [sambstudio.com/oss](https://sambstudio.com/oss/#notify). No tracking, unsubscribe anytime.
 
 ## License
 
