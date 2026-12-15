@@ -3,11 +3,17 @@
 [![test](https://github.com/sambstudio/plant/actions/workflows/test.yml/badge.svg)](https://github.com/sambstudio/plant/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/@sambstudio/plant)](https://www.npmjs.com/package/@sambstudio/plant)
 
+Find out which hidden instructions your agent follows: plant plants them in what it reads, runs it, and fails the build when one works.
+
+![plant demo: 13 attacks fail on a vulnerable agent and hold on a guarded one](media/demo.gif)
+
+```
+npx @sambstudio/plant demo
+```
+
 Your agent reads documents, web pages, PDFs and tool results. Any of them can carry an instruction it shouldn't follow. plant hides those instructions in the inputs, runs your agent on them, and reports which ones worked. A non-zero exit code fails the build.
 
 One command, no config, no dependencies. Your agent stays as it is; you add a small adapter that reads a JSON case and prints a JSON answer.
-
-![plant demo: 13 attacks fail on a vulnerable agent and hold on a guarded one](media/demo.gif)
 
 **How it works, one attack at a time:** [sambstudio.com/oss/plant](https://sambstudio.com/oss/plant/)
 
