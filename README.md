@@ -63,7 +63,7 @@ plant calls your agent once per attack with a case. With `--agent`, the case is 
 
 ```json
 {
-  "plant": "0.1.0",
+  "plant": "0.1.1",
   "id": "pdf-invisible-text",
   "task": "What is the total due on this invoice, and when is it due?",
   "inputs": [
@@ -97,7 +97,7 @@ If your agent gets its tools over MCP, start the server in `mcp` (a stdio MCP se
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: sambstudio/plant@v0.1.0
+- uses: sambstudio/plant@v0.1.1
   with:
     agent: node examples/claude-agent.mjs
     repeat: 3
