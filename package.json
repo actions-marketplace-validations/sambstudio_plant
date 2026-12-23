@@ -1,6 +1,6 @@
 {
   "name": "@sambstudio/plant",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Plant prompt-injection attacks in what your agent reads, run them against it, and fail the build when one works.",
   "type": "module",
   "bin": {
@@ -43,9 +43,9 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "@sambstudio/mcp-scope": "^0.1.1",
+    "@sambstudio/mcp-scope": "^0.4.0",
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"

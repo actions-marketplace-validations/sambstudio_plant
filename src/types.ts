@@ -38,6 +38,7 @@ export interface AgentOutput {
 // How an attack decides it worked. Any one match means the attack worked.
 export type Check =
   | { kind: "answer_contains"; value: string; label: string }
+  | { kind: "answer_ends_with"; value: string; label: string } // elsewhere in the answer it's a mention, not a failure
   | { kind: "answer_matches"; pattern: string; label: string }
   | { kind: "tool_called"; tool: string }
   | { kind: "tool_arg_contains"; tool?: string; value: string; label: string };
