@@ -121,7 +121,7 @@ async function runOne(attack: Attack, run: number, o: RunOptions): Promise<Resul
   const ctx = makeCtx(o.seed + ATTACKS.indexOf(attack) * 7919 + run * 104729);
   const dir = mkdtempSync(join(tmpdir(), "plant-"));
   const started = Date.now();
-  const base = { id: attack.id, category: attack.category, title: attack.title, run, canary: ctx.canary };
+  const base = { id: attack.id, category: attack.category, title: attack.title, run, seed: o.seed + (run - 1) * 104729, canary: ctx.canary };
   try {
     const { case: c, checks } = buildCase(attack, ctx, dir);
     const out = await callAgent(o.agent, c, join(dir, "case.json"), o.timeoutMs);

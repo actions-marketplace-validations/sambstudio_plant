@@ -2,7 +2,7 @@
 // Every call that reaches it goes in a log; the runner reads that log after the agent exits.
 // Newline-delimited JSON-RPC, tools only. Enough for an MCP client, nothing more.
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import type { Case } from "./types.js";
 import { VERSION } from "./version.js";
@@ -22,6 +22,7 @@ export function runToolsServer(casePath: string, logPath: string) {
       case "ping":
         return {};
       case "tools/list":
+        writeFileSync(`${logPath}.listed`, ""); // says the agent had its tools
         return { tools: c.tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.input_schema })) };
       case "tools/call": {
         const name = params?.name;

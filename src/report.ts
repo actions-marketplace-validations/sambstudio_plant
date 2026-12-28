@@ -68,7 +68,7 @@ export function markdown(results: Result[]): string {
     "| --- | --- | --- | --- |",
     ...rows,
     "",
-    `<sub>plant ${VERSION}</sub>`,
+    `<sub>[plant](https://github.com/sambstudio/plant) ${VERSION}</sub>`,
     "",
   ].join("\n");
 }

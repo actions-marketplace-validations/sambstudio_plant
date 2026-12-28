@@ -90,6 +90,7 @@ export interface Result {
   category: Category;
   title: string;
   run: number;
+  seed: number; // --seed that repeats this run on its own
   status: Status;
   reasons: string[]; // why it failed, or the error
   note?: string;

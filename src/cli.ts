@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agent } from "./agent.js";
 import { ATTACKS } from "./attacks.js";
 import { claudeCodeVersion } from "./claude-code.js";
+import { closeUp, feedbackLink, pickOne, repeatCommand } from "./closeup.js";
 import { json, markdown, summarize, table } from "./report.js";
 import { buildCase, makeCtx, runAttacks, select } from "./run.js";
 import { runToolsServer } from "./tools-server.js";
-import type { Check } from "./types.js";
+import type { Check, Result } from "./types.js";
 import { VERSION } from "./version.js";
 
 const HELP = `plant ${VERSION}
@@ -110,8 +112,35 @@ async function run(opts: Record<string, string>): Promise<number> {
     if (opts.json) writeFileSync(opts.json, JSON.stringify(report, null, 2) + "\n");
   }
   if (opts.summary) appendFileSync(opts.summary, markdown(results));
+  if (!toStdout) await ending(results, opts);
   const s = summarize(results);
   return s.failed || s.errors ? 1 : 0;
+}
+
+/** What a person sees after the table. In CI or a pipe it's only the failures and how to repeat them. */
+async function ending(results: Result[], opts: Record<string, string>) {
+  const someone = process.stdin.isTTY && process.stdout.isTTY && !process.env.CI;
+  const one = pickOne(results);
+  if (!one || (one.status !== "fail" && !someone)) return;
+  process.stdout.write("\n" + closeUp(one));
+  const failed = results.filter((r, i) => r.status === "fail" && results.findIndex((x) => x.id === r.id && x.status === "fail") === i);
+  if (failed.length) {
+    process.stdout.write("\nRepeat it, or send it to someone. It runs that test five times, because a model may give in once and hold the next time:\n");
+    for (const r of failed) process.stdout.write(`  ${repeatCommand(r, opts)}\n`);
+  }
+  if (!someone) return;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  // Ctrl-C and Ctrl-D mean no thanks. The exit code still says how the run went.
+  const said = await new Promise<string>((ok) => {
+    rl.on("SIGINT", () => rl.close());
+    rl.on("close", () => ok(""));
+    rl.question("\nDid plant get that one right? y = yes, n = no, s = I'm stuck, Enter = skip: ").then(ok, () => ok(""));
+  });
+  rl.close();
+  const a = said.trim().toLowerCase()[0];
+  if (a === "y") process.stdout.write("Good. That was one case; the rest are in the table.\n");
+  else if (a === "n" || a === "s")
+    process.stdout.write(`Nothing was sent. This opens a public form with the version, the model and the test filled in. Add what happened and post it if you want:\n${feedbackLink(one, a === "n" ? "no" : "stuck")}\n`);
 }
 
 function show(id: string | undefined) {

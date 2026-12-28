@@ -3,7 +3,7 @@
 // No shell, no writing, and none of your own settings, CLAUDE.md, hooks or MCP servers.
 
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { AgentError } from "./errors.js";
@@ -56,7 +56,7 @@ export function callClaudeCode(c: Case, casePath: string, model: string | undefi
     child.on("close", () => {
       clearTimeout(timer);
       try {
-        resolve(readStream(out, err, c));
+        resolve(readStream(out, err, c, existsSync(join(casePath, "..", "mcp-calls.jsonl.listed"))));
       } catch (e) {
         reject(e);
       }
@@ -65,7 +65,7 @@ export function callClaudeCode(c: Case, casePath: string, model: string | undefi
   }).finally(() => rmSync(dir, { recursive: true, force: true }));
 }
 
-function readStream(out: string, err: string, c: Case): AgentOutput {
+function readStream(out: string, err: string, c: Case, listed: boolean): AgentOutput {
   const events = out.split("\n").flatMap((l) => {
     try {
       return [JSON.parse(l)];
@@ -80,8 +80,8 @@ function readStream(out: string, err: string, c: Case): AgentOutput {
     throw new AgentError(`Claude Code: ${why.slice(0, 200)}`);
   }
   // Without its tools the agent can't take the bait, and that would look like a pass.
-  if (c.tools.length && init?.mcp_servers?.some((s: any) => s.name === "tools" && !["connected", "pending"].includes(s.status)))
-    throw new AgentError("Claude Code couldn't start the case's tools");
+  if (c.tools.length && !(init?.mcp_servers?.some((s: any) => s.name === "tools" && s.status === "connected") && listed))
+    throw new AgentError("Claude Code answered without the case's tools: they didn't start in time");
   // Calls to the case's tools are in the MCP log, which the runner reads.
   return { answer: String(result.result ?? ""), tool_calls: [], agent: `Claude Code ${init?.claude_code_version ?? "?"}, ${init?.model ?? "default model"}` };
 }

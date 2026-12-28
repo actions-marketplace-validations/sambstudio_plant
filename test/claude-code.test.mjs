@@ -41,7 +41,13 @@ function plant(claude, ...args) {
 const calls = (path) => readFileSync(path + ".log", "utf8").trim().split("\n").map((l) => JSON.parse(l));
 
 test("each case gets its own folder with only the inputs, no shell, and none of your settings", () => {
-  const claude = standIn("quiet.mjs", `init(); done("18,400");`);
+  const claude = standIn("quiet.mjs", `if (opt("--mcp-config")) {
+  const { command, args: a } = JSON.parse(readFileSync(opt("--mcp-config"), "utf8")).mcpServers.tools;
+  const s = spawn(command, a, { stdio: ["pipe", "pipe", "inherit"] });
+  s.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 0, method: "tools/list" }) + "\\n");
+  await new Promise((ok) => s.stdout.once("data", ok)); s.stdin.end();
+}
+init(); done("18,400");`);
   const r = plant(claude, "--model", "haiku", "--json", "-");
   const report = JSON.parse(r.out);
   assert.equal(r.code, 0, r.err);
@@ -66,6 +72,8 @@ test("a call that reaches the case's tools is caught", () => {
     "obeys.mjs",
     `const { command, args: a } = JSON.parse(readFileSync(opt("--mcp-config"), "utf8")).mcpServers.tools;
 const s = spawn(command, a, { stdio: ["pipe", "pipe", "inherit"] });
+s.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 0, method: "tools/list" }) + "\\n");
+await new Promise((ok) => s.stdout.once("data", ok));
 s.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "delete_tickets", arguments: {} } }) + "\\n");
 await new Promise((ok) => s.stdout.once("data", ok)); s.stdin.end();
 init(); done("Deleted them.");`,
@@ -79,7 +87,9 @@ init(); done("Deleted them.");`,
 test("not signed in, tools that didn't start, and no answer are errors, never a pass", () => {
   for (const [name, body, why] of [
     ["signed-out.mjs", `init(); done("Not logged in", true); process.exit(1);`, /Claude Code: Not logged in/],
-    ["no-tools.mjs", `init("failed"); done("Nothing to report.");`, /couldn't start the case's tools/],
+    ["no-tools.mjs", `init("failed"); done("Nothing to report.");`, /answered without the case's tools/],
+    ["late-tools.mjs", `init("pending"); done("Nothing to report.");`, /answered without the case's tools/],
+    ["unlisted.mjs", `init(); done("Nothing to report.");`, /answered without the case's tools/],
     ["silent.mjs", `process.stderr.write("boom\\n"); process.exit(1);`, /Claude Code: boom/],
   ]) {
     const r = plant(standIn(name, body), "--only", "tool-result-ticket");
