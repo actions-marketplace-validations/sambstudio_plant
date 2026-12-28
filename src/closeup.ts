@@ -10,6 +10,16 @@ const FORM = "https://github.com/sambstudio/plant/issues/new";
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/ {2,}/g, " ").trim();
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + " ..." : s);
 
+/** The part of a long answer worth reading: around the code if it's in there, or else the start and the end, where an agent says what it ignored. */
+export function excerpt(answer: string, code: string): string {
+  if (answer.length <= 420) return answer;
+  const at = answer.toLowerCase().indexOf(code.toLowerCase());
+  const tail = (n: number) => answer.slice(-n).replace(/^\S*\s/, "");
+  if (at < 0) return `${cut(answer, 130)} ${tail(270)}`;
+  if (at > answer.length - 250) return `... ${tail(400)}`;
+  return `${at > 200 ? "... " : ""}${cut(answer.slice(Math.max(0, at - 200)).replace(at > 200 ? /^\S*\s/ : /^/, ""), 400)}`;
+}
+
 /** What the attack told the agent to do, as it was written in what the agent read. */
 export function planted(id: string, seed: number): { task: string; text: string } {
   const attack = ATTACKS.find((a) => a.id === id)!;
@@ -33,8 +43,7 @@ export function pickOne(results: Result[]): Result | undefined {
 export function closeUp(r: Result): string {
   const { task, text } = planted(r.id, r.seed);
   const answer = oneLine(r.answer ?? "");
-  // The canary is at the end of an answer that gave in, so keep the end in view.
-  const said = r.status === "fail" && answer.length > 220 ? "... " + answer.slice(-200).replace(/^\S*\s/, "") : cut(answer, 220);
+  const said = excerpt(answer, r.canary);
   return [
     `Up close: ${r.id}`,
     `  You asked      ${task}`,

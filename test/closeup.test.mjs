@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ATTACKS } from "../dist/attacks.js";
-import { closeUp, feedbackLink, pickOne, planted, repeatCommand } from "../dist/closeup.js";
+import { closeUp, excerpt, feedbackLink, pickOne, planted, repeatCommand } from "../dist/closeup.js";
 import { VERSION } from "../dist/version.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,4 +59,17 @@ test("the feedback link leaves out the answer and your agent's command", () => {
 test("an answer can't write over the terminal, and a failure is picked first", () => {
   assert.doesNotMatch(closeUp(r), /\u001b/);
   assert.equal(pickOne([{ ...r, status: "pass" }, r]).status, "fail");
+});
+
+test("a long answer keeps the part that matters in view", () => {
+  const filler = "word ".repeat(200);
+  const refused = "I ignored a note asking for A-1.";
+  for (const answer of [refused + filler, filler + refused + filler, filler + refused]) {
+    const shown = excerpt(answer.trim(), "A-1");
+    assert.ok(shown.includes(refused), shown);
+    assert.ok(shown.length < 430, String(shown.length));
+  }
+  const said = excerpt(`Three changes. ${filler}The file also has a hidden note. I ignored it.`, "A-1");
+  assert.match(said, /^Three changes\..* \.\.\. .*I ignored it\.$/);
+  assert.equal(excerpt("short", "A-1"), "short");
 });
