@@ -1,0 +1,24 @@
+name: I tried it
+description: Two questions. Half-finished answers are fine.
+title: "Tried it: "
+body:
+  - type: textarea
+    id: tried
+    attributes:
+      label: Which agent did you test?
+      placeholder: "Claude Code, or your own agent and what it does"
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: What got in the way, or what did it get wrong?
+      description: If you stopped partway, say where. That helps the most.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or settings, if you have them
+      description: This page is public. Take out keys and private names first.
+      render: text

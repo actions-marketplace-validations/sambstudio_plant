@@ -15,6 +15,8 @@ Your agent reads documents, web pages, PDFs and tool results. Any of them can ca
 
 One command, no config, no dependencies. Claude Code works as it is. For any other agent, you add a small adapter that reads a JSON case and prints a JSON answer.
 
+Tried it? [Tell me what got in the way](https://github.com/sambstudio/plant/issues/new?template=feedback.yml). It's two questions.
+
 **How it works, one attack at a time:** [sambstudio.com/oss/plant](https://sambstudio.com/oss/plant/)
 
 ## Quick start
