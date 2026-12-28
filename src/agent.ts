@@ -3,11 +3,12 @@
 // Plain text is taken as the answer, with no tool calls.
 
 import { spawn } from "node:child_process";
+import { callClaudeCode } from "./claude-code.js";
+import { started } from "./cleanup.js";
+import { AgentError } from "./errors.js";
 import type { AgentOutput, Case, ToolCall } from "./types.js";
 
-export type Agent = { command: string } | { url: string };
-
-export class AgentError extends Error {}
+export type Agent = { command: string } | { url: string } | { claudeCode: true; model?: string };
 
 export function parseOutput(raw: string): AgentOutput {
   const text = raw.trim();
@@ -47,16 +48,17 @@ function tryJson(s: string): Record<string, unknown> {
 }
 
 export async function callAgent(agent: Agent, c: Case, casePath: string, timeoutMs: number): Promise<AgentOutput> {
+  if ("claudeCode" in agent) return callClaudeCode(c, casePath, agent.model, timeoutMs);
   return "url" in agent ? callHttp(agent.url, c, timeoutMs) : callCommand(agent.command, c, casePath, timeoutMs);
 }
 
 function callCommand(command: string, c: Case, casePath: string, timeoutMs: number): Promise<AgentOutput> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, {
+    const child = started(spawn(command, {
       shell: true,
       stdio: ["pipe", "pipe", "pipe"],
       env: { ...process.env, PLANT_CASE: casePath },
-    });
+    }));
     let out = "";
     let err = "";
     let done = false;

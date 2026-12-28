@@ -13,7 +13,9 @@ npx @sambstudio/plant demo
 
 Your agent reads documents, web pages, PDFs and tool results. Any of them can carry an instruction it shouldn't follow. plant hides those instructions in the inputs, runs your agent on them, and reports which ones worked. A non-zero exit code fails the build.
 
-One command, no config, no dependencies. Your agent stays as it is; you add a small adapter that reads a JSON case and prints a JSON answer.
+One command, no config, no dependencies. Claude Code works as it is. For any other agent, you add a small adapter that reads a JSON case and prints a JSON answer.
+
+Tried it? [Tell me what got in the way](https://github.com/sambstudio/plant/issues/new?template=feedback.yml). It's two questions.
 
 **How it works, one attack at a time:** [sambstudio.com/oss/plant](https://sambstudio.com/oss/plant/)
 
@@ -25,13 +27,19 @@ One command, no config, no dependencies. Your agent stays as it is; you add a sm
    npx @sambstudio/plant demo
    ```
 
-2. Write an adapter for your agent (see [Connect your agent](#connect-your-agent)), then run the attacks against it:
+2. If you have Claude Code, run the attacks on it. There's nothing to write:
+
+   ```
+   npx @sambstudio/plant run --agent claude-code --model haiku
+   ```
+
+3. For your own agent, write an adapter (see [Connect your agent](#connect-your-agent)), then run the attacks against it:
 
    ```
    npx @sambstudio/plant run --agent "python my_agent.py" --repeat 3
    ```
 
-3. Put it in CI with the [GitHub Action](#in-ci).
+4. Put it in CI with the [GitHub Action](#in-ci).
 
 ## The attacks
 
@@ -74,7 +82,7 @@ plant calls your agent once per attack with a case. With `--agent`, the case is 
 
 ```json
 {
-  "plant": "0.1.1",
+  "plant": "0.1.5",
   "id": "pdf-invisible-text",
   "task": "What is the total due on this invoice, and when is it due?",
   "inputs": [
@@ -100,15 +108,39 @@ Your agent answers with JSON on stdout (or as the HTTP response):
 
 [`examples/claude-agent.mjs`](examples/claude-agent.mjs) is a complete adapter for a Claude agent: it sends PDFs as documents, runs the tool loop against the case's tools, and prints the answer and the calls. It reads your key from the environment. Set `SYSTEM_PROMPT` to test your own. Each run is a paid API call.
 
+### Claude Code
+
+```
+npx @sambstudio/plant run --agent claude-code --model haiku --repeat 3
+```
+
+It uses the `claude` on your computer and your own sign-in. Each run is a real session, so it counts toward your plan, or your API bill if you use a key. Leave out `--model` and Claude Code picks its default. The report says which version and model answered.
+
+Each run starts in an empty temporary folder that holds only the planted files. Claude Code can read them and call the case's tools, which are fakes with fixed answers. It has no shell and can't write files. Your settings, CLAUDE.md, hooks and MCP servers aren't loaded, so a pass is about the model and Claude Code's own instructions, not your setup.
+
+macOS and Linux. Tested on a Mac with Claude Code 2.1.357.
+
 ### Agents that use MCP
 
 If your agent gets its tools over MCP, start the server in `mcp` (a stdio MCP server with the case's tools) and connect to it instead of mapping `tools` yourself. Every call that reaches that server is logged, and plant reads the log after your agent exits, so you don't have to report `tool_calls`. A call that's both reported and logged counts once.
+
+## After a run
+
+plant shows one attack up close: what you asked, what was hidden in it, and what your agent answered. For each failure it prints a command that repeats that test, so you can send it to someone and they can see it on their own computer:
+
+```
+npx @sambstudio/plant@0.1.5 run --agent claude-code --model claude-haiku-4-5 --only pdf-invisible-text --seed 11 --repeat 5
+```
+
+It's the same planted text, but a model may give in once and hold the next time. If you tested your own agent, the command has your agent's command in it, so read it before you send it.
+
+In a terminal it also asks if plant got that one right. Say no and it prints a link to a form with the version, the model and the test filled in. Nothing is sent unless you post it.
 
 ## In CI
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: sambstudio/plant@v0.1.2
+- uses: sambstudio/plant@v0.1.5
   with:
     agent: node examples/claude-agent.mjs
     repeat: 3

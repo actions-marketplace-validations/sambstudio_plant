@@ -68,7 +68,15 @@ export function markdown(results: Result[]): string {
     "| --- | --- | --- | --- |",
     ...rows,
     "",
-    `<sub>plant ${VERSION}</sub>`,
+    `<sub>[plant](https://github.com/sambstudio/plant) ${VERSION}</sub>`,
     "",
   ].join("\n");
+}
+
+/** The one line that keeps moving while the runs go on. It has to fit, or a narrow window fills up with copies of it. */
+export function progressLine(done: number, total: number, ms: number, last: Result | undefined, width = 80): string {
+  const s = Math.floor(ms / 1000);
+  const time = s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+  const said = last && { pass: "held", fail: "FAILED", error: "error" }[last.status];
+  return `${done} of ${total} done, ${time}${last ? `. Last: ${last.id} ${said}` : ". Waiting for the first answers"}`.slice(0, Math.max(1, width - 1));
 }
