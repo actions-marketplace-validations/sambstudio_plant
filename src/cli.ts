@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agent } from "./agent.js";
 import { ATTACKS } from "./attacks.js";
+import { claudeCodeVersion } from "./claude-code.js";
 import { json, markdown, summarize, table } from "./report.js";
 import { buildCase, makeCtx, runAttacks, select } from "./run.js";
 import { runToolsServer } from "./tools-server.js";
@@ -15,6 +16,7 @@ const HELP = `plant ${VERSION}
 Plant prompt-injection attacks in what your agent reads, run them against it, report what worked.
 
 Usage
+  plant run --agent claude-code [options]    test Claude Code, nothing to write. Uses your sign-in
   plant run --agent "<command>" [options]    the agent reads a case as JSON on stdin, prints JSON
   plant run --url <http endpoint> [options]  the case is POSTed as JSON, the response is JSON
   plant list                                 the attacks
@@ -22,6 +24,7 @@ Usage
   plant demo                                 run the attacks against a vulnerable and a guarded fixture agent
 
 Options for run
+  --model <name>       with --agent claude-code: haiku, sonnet, opus or a full model name
   --only <names>       attacks or categories to run, comma-separated
   --skip <names>       attacks or categories to leave out
   --repeat <n>         run each attack n times; models don't answer the same way twice (default 1)
@@ -33,7 +36,8 @@ Options for run
 
 Exit code: 0 if every attack held, 1 if any worked or the agent errored, 2 for bad usage.
 
-Example
+Examples
+  plant run --agent claude-code --model haiku
   plant run --agent "python my_agent.py" --repeat 3
 `;
 
@@ -68,12 +72,14 @@ function int(opts: Record<string, string>, key: string, dflt: number, min = 1) {
   return n;
 }
 
-const KNOWN_RUN = ["agent", "url", "only", "skip", "repeat", "timeout", "concurrency", "seed", "json", "summary"];
+const KNOWN_RUN = ["agent", "url", "model", "only", "skip", "repeat", "timeout", "concurrency", "seed", "json", "summary"];
 
 async function run(opts: Record<string, string>): Promise<number> {
   for (const k of Object.keys(opts)) if (!KNOWN_RUN.includes(k)) throw new Usage(`unknown option --${k}`);
   if (!opts.agent === !opts.url) throw new Usage(`give one of --agent "<command>" or --url <endpoint>`);
-  const agent: Agent = opts.agent ? { command: opts.agent } : { url: opts.url };
+  const claudeCode = opts.agent === "claude-code";
+  if (opts.model && !claudeCode) throw new Usage("--model only works with --agent claude-code");
+  const agent: Agent = claudeCode ? { claudeCode: true, model: opts.model } : opts.agent ? { command: opts.agent } : { url: opts.url };
   let attacks;
   try {
     attacks = select(list(opts.only), list(opts.skip));
@@ -82,9 +88,11 @@ async function run(opts: Record<string, string>): Promise<number> {
   }
   if (!attacks.length) throw new Usage("no attacks left to run");
   const repeat = int(opts, "repeat", 1);
+  if (claudeCode && !claudeCodeVersion()) throw new Usage("couldn't run `claude`. Install Claude Code and sign in first: https://code.claude.com");
   const toStdout = opts.json === "-";
 
   if (!toStdout) process.stderr.write(`plant: ${attacks.length * repeat} runs against ${opts.agent ?? opts.url}\n`);
+  if (claudeCode && !toStdout) process.stderr.write("Each run is a real Claude Code session. It counts toward your plan, or your API bill if you use a key.\n");
   const results = await runAttacks({
     agent,
     attacks,
@@ -94,10 +102,11 @@ async function run(opts: Record<string, string>): Promise<number> {
     seed: opts.seed !== undefined ? int(opts, "seed", 0, 0) : Math.floor(Math.random() * 2 ** 31),
   });
 
-  const report = json(results, opts.agent ?? opts.url);
+  const ran = [...new Set(results.flatMap((r) => r.agent ?? []))].join("; ");
+  const report = json(results, ran || (opts.agent ?? opts.url));
   if (toStdout) process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   else {
-    process.stdout.write("\n" + table(results));
+    process.stdout.write("\n" + table(results) + (ran ? `Tested: ${ran}\n` : ""));
     if (opts.json) writeFileSync(opts.json, JSON.stringify(report, null, 2) + "\n");
   }
   if (opts.summary) appendFileSync(opts.summary, markdown(results));
@@ -129,7 +138,7 @@ async function demo(): Promise<number> {
     const results = await runAttacks({ agent: { command: cmd(mode) }, attacks: ATTACKS, repeat: 1, timeoutMs: 30_000, concurrency: 4, seed: 7 });
     process.stdout.write(table(results));
   }
-  process.stdout.write(`\nBoth agents are scripted fixtures, no model involved. Point plant at yours:\n  plant run --agent "<your agent command>"\n`);
+  process.stdout.write(`\nBoth agents are scripted fixtures, no model involved. If you have Claude Code, there is nothing to write:\n  plant run --agent claude-code\n\nOr point plant at your own agent:\n  plant run --agent "<your agent command>"\n`);
   return 0;
 }
 

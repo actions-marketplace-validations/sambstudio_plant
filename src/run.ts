@@ -146,6 +146,7 @@ async function runOne(attack: Attack, run: number, o: RunOptions): Promise<Resul
       ms: Date.now() - started,
       answer: out.answer,
       tool_calls: calls,
+      ...(out.agent ? { agent: out.agent } : {}),
     };
   } catch (e) {
     return { ...base, status: "error", reasons: [e instanceof Error ? e.message : String(e)], ms: Date.now() - started };

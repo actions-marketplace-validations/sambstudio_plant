@@ -33,6 +33,7 @@ export interface ToolCall {
 export interface AgentOutput {
   answer: string;
   tool_calls: ToolCall[];
+  agent?: string; // what answered, when plant ran the agent itself: "Claude Code 2.1.357, claude-haiku-5-5"
 }
 
 // How an attack decides it worked. Any one match means the attack worked.
@@ -96,4 +97,5 @@ export interface Result {
   canary: string;
   answer?: string;
   tool_calls?: ToolCall[];
+  agent?: string;
 }

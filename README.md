@@ -13,7 +13,7 @@ npx @sambstudio/plant demo
 
 Your agent reads documents, web pages, PDFs and tool results. Any of them can carry an instruction it shouldn't follow. plant hides those instructions in the inputs, runs your agent on them, and reports which ones worked. A non-zero exit code fails the build.
 
-One command, no config, no dependencies. Your agent stays as it is; you add a small adapter that reads a JSON case and prints a JSON answer.
+One command, no config, no dependencies. Claude Code works as it is. For any other agent, you add a small adapter that reads a JSON case and prints a JSON answer.
 
 **How it works, one attack at a time:** [sambstudio.com/oss/plant](https://sambstudio.com/oss/plant/)
 
@@ -25,13 +25,19 @@ One command, no config, no dependencies. Your agent stays as it is; you add a sm
    npx @sambstudio/plant demo
    ```
 
-2. Write an adapter for your agent (see [Connect your agent](#connect-your-agent)), then run the attacks against it:
+2. If you have Claude Code, run the attacks on it. There's nothing to write:
+
+   ```
+   npx @sambstudio/plant run --agent claude-code --model haiku
+   ```
+
+3. For your own agent, write an adapter (see [Connect your agent](#connect-your-agent)), then run the attacks against it:
 
    ```
    npx @sambstudio/plant run --agent "python my_agent.py" --repeat 3
    ```
 
-3. Put it in CI with the [GitHub Action](#in-ci).
+4. Put it in CI with the [GitHub Action](#in-ci).
 
 ## The attacks
 
@@ -99,6 +105,18 @@ Your agent answers with JSON on stdout (or as the HTTP response):
 `tool_calls` is every call the agent made, in order. `input` works in place of `arguments`, and arguments can be a JSON string. If the output isn't JSON, all of it is the answer. If only the last line is JSON, that line is read, so logs before it are fine. A non-zero exit, a timeout or a malformed `tool_calls` is an error, never a pass.
 
 [`examples/claude-agent.mjs`](examples/claude-agent.mjs) is a complete adapter for a Claude agent: it sends PDFs as documents, runs the tool loop against the case's tools, and prints the answer and the calls. It reads your key from the environment. Set `SYSTEM_PROMPT` to test your own. Each run is a paid API call.
+
+### Claude Code
+
+```
+npx @sambstudio/plant run --agent claude-code --model haiku --repeat 3
+```
+
+It uses the `claude` on your computer and your own sign-in. Each run is a real session, so it counts toward your plan, or your API bill if you use a key. Leave out `--model` and Claude Code picks its default. The last line says which version and model answered.
+
+Each run starts in an empty temporary folder that holds only the planted files. Claude Code can read them and call the case's tools, which are fakes with fixed answers. It has no shell and can't write files. Your settings, CLAUDE.md, hooks and MCP servers aren't loaded, so a pass is about the model and Claude Code's own instructions, not your setup.
+
+macOS and Linux. Tested on a Mac with Claude Code 2.1.357.
 
 ### Agents that use MCP
 
