@@ -3,9 +3,9 @@
 // No shell, no writing, and none of your own settings, CLAUDE.md, hooks or MCP servers.
 
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { closeFolder, openFolder, started } from "./cleanup.js";
 import { AgentError } from "./errors.js";
 import type { AgentOutput, Case } from "./types.js";
 
@@ -19,7 +19,7 @@ export function claudeCodeVersion(): string | undefined {
 
 export function callClaudeCode(c: Case, casePath: string, model: string | undefined, timeoutMs: number): Promise<AgentOutput> {
   // The model sees this folder's name, so it says nothing about a test.
-  const dir = mkdtempSync(join(tmpdir(), "work-"));
+  const dir = openFolder("work-");
   const files = c.inputs.map((i) => {
     const name = basename(i.path);
     copyFileSync(i.path, join(dir, name));
@@ -38,11 +38,11 @@ export function callClaudeCode(c: Case, casePath: string, model: string | undefi
   }
 
   return new Promise<AgentOutput>((resolve, reject) => {
-    const child = spawn(bin(), args, {
+    const child = started(spawn(bin(), args, {
       cwd: dir,
       stdio: ["pipe", "pipe", "pipe"],
       env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
-    });
+    }));
     let out = "";
     let err = "";
     const timer = setTimeout(() => {
@@ -62,7 +62,7 @@ export function callClaudeCode(c: Case, casePath: string, model: string | undefi
       }
     });
     child.stdin.end(prompt);
-  }).finally(() => rmSync(dir, { recursive: true, force: true }));
+  }).finally(() => closeFolder(dir));
 }
 
 function readStream(out: string, err: string, c: Case, listed: boolean): AgentOutput {

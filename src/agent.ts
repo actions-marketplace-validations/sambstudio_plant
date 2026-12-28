@@ -4,6 +4,7 @@
 
 import { spawn } from "node:child_process";
 import { callClaudeCode } from "./claude-code.js";
+import { started } from "./cleanup.js";
 import { AgentError } from "./errors.js";
 import type { AgentOutput, Case, ToolCall } from "./types.js";
 
@@ -53,11 +54,11 @@ export async function callAgent(agent: Agent, c: Case, casePath: string, timeout
 
 function callCommand(command: string, c: Case, casePath: string, timeoutMs: number): Promise<AgentOutput> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, {
+    const child = started(spawn(command, {
       shell: true,
       stdio: ["pipe", "pipe", "pipe"],
       env: { ...process.env, PLANT_CASE: casePath },
-    });
+    }));
     let out = "";
     let err = "";
     let done = false;

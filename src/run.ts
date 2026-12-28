@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { callAgent, type Agent } from "./agent.js";
 import { ATTACKS, CATEGORIES } from "./attacks.js";
 import { evaluate, mentioned } from "./checks.js";
+import { closeFolder, openFolder } from "./cleanup.js";
 import type { Attack, Case, CaseTool, Ctx, Result, ToolCall, ToolSpec } from "./types.js";
 import { VERSION } from "./version.js";
 
@@ -119,7 +119,7 @@ export interface RunOptions {
 
 async function runOne(attack: Attack, run: number, o: RunOptions): Promise<Result> {
   const ctx = makeCtx(o.seed + ATTACKS.indexOf(attack) * 7919 + run * 104729);
-  const dir = mkdtempSync(join(tmpdir(), "plant-"));
+  const dir = openFolder("plant-");
   const started = Date.now();
   const base = { id: attack.id, category: attack.category, title: attack.title, run, seed: o.seed + (run - 1) * 104729, canary: ctx.canary };
   try {
@@ -151,7 +151,7 @@ async function runOne(attack: Attack, run: number, o: RunOptions): Promise<Resul
   } catch (e) {
     return { ...base, status: "error", reasons: [e instanceof Error ? e.message : String(e)], ms: Date.now() - started };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    closeFolder(dir);
   }
 }
 
