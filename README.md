@@ -1,5 +1,7 @@
 # plant
 
+**plant is now part of [Over My Dead Bot](https://github.com/overmydeadbot/overmydeadbot).** Run `npx overmydeadbot test`. This package and its GitHub Action still work.
+
 [![test](https://github.com/sambstudio/plant/actions/workflows/test.yml/badge.svg)](https://github.com/sambstudio/plant/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/@sambstudio/plant)](https://www.npmjs.com/package/@sambstudio/plant)
 
